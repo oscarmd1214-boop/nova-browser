@@ -1,0 +1,22 @@
+NOVA BROWSER — iOS / iPadOS
+===========================
+
+Ce dossier contient le code source de NOVA Browser pour iPhone et iPad, PAS d'IPA.
+
+Pourquoi pas d'IPA ?
+  Une IPA ne peut être compilée qu'avec Xcode (le SDK iOS n'est fourni nulle part ailleurs) et doit
+  être signée avec un identifiant Apple pour s'installer sur un iPhone. Xcode n'est pas installé
+  sur le Mac de création et l'installation a été refusée : aucun faux fichier n'a été fabriqué.
+
+Ce qui est prêt
+  • Sources/iOSApp.swift : application UIKit (barre d'adresse en bas façon Safari, onglets et grille
+    d'onglets, navigation privée, favoris/historique, bloqueur WebKit, YouTube, NOVA Setup).
+  • Réutilise le code macOS (Store.swift, Strings.swift, Blocker.swift) et les pages partagées.
+  • Code vérifié par le compilateur Swift avec UIKit (vérification de types), mais jamais exécuté.
+
+Pour produire l'IPA plus tard (sur un Mac avec Xcode 26)
+  1. Copier le dossier complet des sources (ios, macos, shared).
+  2. brew install xcodegen  puis, dans ios/ :  xcodegen generate
+  3. Ouvrir NOVABrowser.xcodeproj, choisir votre équipe (identifiant Apple gratuit suffit pour votre
+     propre iPhone, validité 7 jours), brancher l'iPhone et lancer.
+  4. Ou : Product > Archive > Distribute App pour obtenir une IPA.

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src * data:;">
+<title>NOVA Browser</title>
+<link rel="stylesheet" href="../../shared/pages/common.css">
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<div id="chrome">
+  <div id="tabstrip">
+    <div class="tl-space"></div>
+    <div id="tabs" role="tablist"></div>
+    <button class="ibtn small" id="newTabBtn" data-i18n-title="ui.newTab"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <div class="drag-fill"></div>
+    <div class="wc-space"></div>
+  </div>
+  <div id="toolbar">
+    <button class="ibtn" id="backBtn" data-i18n-title="ui.back"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button>
+    <button class="ibtn" id="fwdBtn" data-i18n-title="ui.forward"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button>
+    <button class="ibtn" id="reloadBtn" data-i18n-title="ui.reload"><svg class="i-reload" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4.2h-4.2"/></svg><svg class="i-stop" viewBox="0 0 24 24"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/></svg></button>
+    <div id="addr">
+      <button id="shieldBtn" data-i18n-title="ui.shield.title"><svg viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.4 7.5 9.5 4.4-1.1 7.5-4.9 7.5-9.5V6L12 3z"/></svg><span id="shieldCount"></span></button>
+      <div id="addrInner">
+        <div id="addrDisplay"><svg id="lock" viewBox="0 0 24 24"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M8.5 11V8.5a3.5 3.5 0 0 1 7 0V11"/></svg><span id="addrHost"></span></div>
+        <input id="addrInput" type="text" spellcheck="false" autocomplete="off" data-i18n-ph="newtab.placeholder">
+      </div>
+      <button id="starBtn" data-i18n-title="ui.addBookmark"><svg viewBox="0 0 24 24"><path d="m12 3.8 2.5 5.1 5.6.8-4 4 .9 5.6-5-2.7-5 2.7.9-5.6-4-4 5.6-.8z"/></svg></button>
+      <div id="progress"></div>
+    </div>
+    <button class="ibtn" id="dlBtn" data-i18n-title="ui.downloads"><svg viewBox="0 0 24 24"><path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 19.5h14"/></svg><i id="dlBadge"></i></button>
+    <button class="ibtn" id="overviewBtn" data-i18n-title="ui.tabs"><svg viewBox="0 0 24 24"><rect x="4" y="7" width="12.5" height="12.5" rx="2.5"/><path d="M8 4h9.5A2.5 2.5 0 0 1 20 6.5V16"/></svg></button>
+    <button class="ibtn" id="menuBtn" data-i18n-title="ui.menu"><svg viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="18.5" cy="12" r="1.3" fill="currentColor"/></svg></button>
+  </div>
+  <div id="findbar" hidden>
+    <input id="findInput" type="text" data-i18n-ph="ui.findPlaceholder">
+    <span id="findCount"></span>
+    <button class="ibtn small" id="findPrev"><svg viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button>
+    <button class="ibtn small" id="findNext"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+    <button class="btn small" id="findDone" data-i18n="ui.done"></button>
+  </div>
+  <div id="toast"></div>
+</div>
+<div id="suggest" hidden></div>
+<div id="overview" hidden>
+  <div class="ov-head">
+    <div class="tl-space"></div>
+    <h2 data-i18n="ui.tabs"></h2>
+    <div class="grow"></div>
+    <button class="btn small" id="ovPrivate" data-i18n="ui.newPrivateTab"></button>
+    <button class="btn small" id="ovNew" data-i18n="ui.newTab"></button>
+    <button class="btn small primary" id="ovDone" data-i18n="ui.done"></button>
+    <div class="wc-space"></div>
+  </div>
+  <div id="ovGrid"></div>
+</div>
+<script src="../../shared/pages/bridge.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>

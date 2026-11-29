@@ -1,0 +1,22 @@
+{
+  "name": "nova-browser",
+  "productName": "NOVA Browser",
+  "version": "1.0.0",
+  "description": "NOVA Browser — navigateur Internet personnel",
+  "main": "src/main.js",
+  "author": "NOVA",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "build:engine": "node tools/build-engine.mjs",
+    "pack:win": "node tools/pack-win.mjs"
+  },
+  "dependencies": {
+    "@ghostery/adblocker-electron": "^2.20.3"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.5.0"
+  }
+}

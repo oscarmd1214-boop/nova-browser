@@ -1,0 +1,59 @@
+{
+  "format": 1,
+  "version": "2026.11.29",
+  "note": "Règles YouTube de NOVA Browser. Modifiable sans recompiler : remplacer ce fichier (ou via « Mettre à jour les listes » si une URL de règles est configurée). L'efficacité n'est pas garantie : YouTube modifie régulièrement son fonctionnement.",
+  "hosts": ["youtube.com", "youtube-nocookie.com", "m.youtube.com", "music.youtube.com"],
+  "blockDomains": ["doubleclick.net", "googleadservices.com", "googlesyndication.com", "imasdk.googleapis.com", "ad.youtube.com", "ads.youtube.com"],
+  "blockUrlContains": [
+    "youtube.com/pagead/",
+    "youtube.com/api/stats/ads",
+    "youtube.com/ptracking",
+    "youtube.com/get_midroll_info",
+    "youtube.com/youtubei/v1/player/ad_break",
+    "youtube.com/pcs/activeview",
+    "youtube.com/api/stats/qoe?adformat",
+    "googlevideo.com/videoplayback?*&ctier=L&*&oad="
+  ],
+  "jsonPrune": [
+    "adPlacements",
+    "adSlots",
+    "playerAds",
+    "playerResponse.adPlacements",
+    "playerResponse.adSlots",
+    "playerResponse.playerAds",
+    "adBreakHeartbeatParams"
+  ],
+  "hideSelectors": [
+    "#masthead-ad",
+    "#player-ads",
+    "ytd-ad-slot-renderer",
+    "ytd-in-feed-ad-layout-renderer",
+    "ytd-display-ad-renderer",
+    "ytd-promoted-sparkles-web-renderer",
+    "ytd-promoted-video-renderer",
+    "ytd-compact-promoted-video-renderer",
+    "ytd-banner-promo-renderer",
+    "ytd-statement-banner-renderer",
+    "ytd-companion-slot-renderer",
+    "ytd-action-companion-ad-renderer",
+    "ytd-player-legacy-desktop-watch-ads-renderer",
+    "ytd-engagement-panel-section-list-renderer[target-id='engagement-panel-ads']",
+    "ytd-rich-item-renderer:has(> #content > ytd-ad-slot-renderer)",
+    "ytd-rich-section-renderer:has(ytd-statement-banner-renderer)",
+    ".ytp-ad-overlay-container",
+    ".ytp-ad-image-overlay",
+    "ytm-promoted-sparkles-web-renderer",
+    "ytm-companion-ad-renderer",
+    "ytm-promoted-video-renderer",
+    "ad-slot-renderer",
+    "ytm-rich-item-renderer:has(ad-slot-renderer)"
+  ],
+  "skipSelectors": [
+    ".ytp-skip-ad-button",
+    ".ytp-ad-skip-button",
+    ".ytp-ad-skip-button-modern",
+    ".ytp-ad-skip-button-slot button",
+    ".ytp-ad-overlay-close-button"
+  ],
+  "adShowingSelector": ".html5-video-player.ad-showing, .html5-video-player.ad-interrupting"
+}

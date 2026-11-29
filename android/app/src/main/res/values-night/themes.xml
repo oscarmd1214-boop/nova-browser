@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Nova" parent="android:Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">@color/nova_bg</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:colorAccent">@color/nova_accent</item>
+    </style>
+    <color name="nova_bg">#1C1C1F</color>
+    <color name="nova_accent">#7D70FF</color>
+</resources>

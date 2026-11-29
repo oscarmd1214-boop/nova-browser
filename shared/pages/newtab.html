@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nouvel onglet</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  body { min-height: 100vh; overflow-x: hidden; }
+  .bg { position: fixed; inset: 0; z-index: 0; background-size: cover; background-position: center; transition: opacity .5s; }
+  .bg.aurora { background: radial-gradient(60vmax 50vmax at 10% 0%, rgba(108, 123, 255, .55), transparent 60%),
+    radial-gradient(50vmax 40vmax at 100% 100%, rgba(180, 85, 240, .5), transparent 60%), radial-gradient(40vmax 40vmax at 60% 40%, rgba(79, 216, 240, .3), transparent 60%), var(--bg); }
+  .bg.ocean { background: linear-gradient(160deg, #0B486B 0%, #1E86A8 45%, #6FD3E0 100%); }
+  .bg.sunset { background: linear-gradient(160deg, #3A1C71 0%, #D76D77 55%, #FFAF7B 100%); }
+  .bg.graphite { background: linear-gradient(160deg, #232526 0%, #414345 100%); }
+  .bg.meadow { background: linear-gradient(160deg, #134E5E 0%, #3E9E6E 55%, #C6E77E 100%); }
+  .bg.none { background: var(--bg); }
+  .bg.private { background: radial-gradient(70vmax 50vmax at 50% 0%, rgba(90, 70, 200, .45), transparent 60%), #101018; }
+  body.on-image { --text: #fff; --text-2: rgba(255, 255, 255, .8); color: #fff; }
+  body.on-image .bg::after { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, .18); }
+  .wrap { position: relative; z-index: 1; max-width: 880px; margin: 0 auto; padding: max(9vh, 40px) 20px 60px; display: flex; flex-direction: column; align-items: center; }
+  .clock { text-align: center; margin-bottom: 18px; animation: fadeIn .8s ease both; }
+  .clock .time { font-family: var(--font-display); font-size: clamp(54px, 9vw, 92px); font-weight: 250; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .clock .date { font-size: 17px; color: var(--text-2); margin-top: 6px; }
+  .clock .date::first-letter { text-transform: uppercase; }
+  .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; animation: fadeIn .8s ease both; }
+  .brand img { width: 52px; height: 52px; filter: drop-shadow(0 8px 18px rgba(90, 60, 230, .4)); }
+  .brand span { font-family: var(--font-display); font-weight: 800; letter-spacing: .28em; font-size: 20px; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  form.search { width: 100%; max-width: 640px; position: relative; animation: fadeIn .8s .1s ease both; }
+  form.search input { width: 100%; height: 54px; border-radius: 18px; border: 1px solid var(--glass-border); padding: 0 20px 0 52px; font-size: 17px;
+    background: var(--glass); -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8); box-shadow: var(--shadow); outline: none; color: var(--text); transition: box-shadow .2s; }
+  body.on-image form.search input { color: #111; background: rgba(255, 255, 255, .82); }
+  form.search input:focus { box-shadow: 0 0 0 4px rgba(125, 112, 255, .35), var(--shadow); }
+  form.search svg { position: absolute; left: 18px; top: 50%; transform: translateY(-50%); width: 20px; height: 20px; color: #8E8E93; }
+  .section { width: 100%; margin-top: 38px; animation: fadeIn .8s .2s ease both; }
+  .section h2 { font-size: 20px; margin: 0 6px 14px; display: flex; justify-content: space-between; align-items: baseline; }
+  .section h2 button { font-size: 14px; font-weight: 500; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: 18px 12px; }
+  .tile { display: flex; flex-direction: column; align-items: center; gap: 8px; color: inherit; position: relative; text-align: center; min-width: 0; }
+  .tile .ic { width: 64px; height: 64px; border-radius: 17px; overflow: hidden; box-shadow: 0 4px 14px rgba(0, 0, 0, .12); transition: transform .2s cubic-bezier(.2, .8, .2, 1); background: var(--bg-elev); }
+  .tile:hover .ic { transform: translateY(-3px) scale(1.04); }
+  .tile .nm { font-size: 12.5px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+  .tile .x { position: absolute; top: -6px; right: calc(50% - 40px); width: 22px; height: 22px; border-radius: 50%; border: 0; background: var(--bg-elev);
+    color: var(--text); box-shadow: 0 2px 8px rgba(0, 0, 0, .25); font-size: 14px; line-height: 22px; padding: 0; cursor: pointer; display: none; }
+  .editing .tile .x { display: block; }
+  .editing .tile .ic { animation: wiggle .3s ease-in-out infinite alternate; }
+  @keyframes wiggle { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
+  .tile.add .ic { display: grid; place-items: center; background: var(--fill); font-size: 30px; color: var(--text-2); font-weight: 300; box-shadow: none; }
+  .recent { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+  .recent a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; color: inherit; background: var(--glass);
+    -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); border: 1px solid var(--glass-border); min-width: 0; }
+  body.on-image .recent a { background: rgba(255, 255, 255, .18); border-color: rgba(255, 255, 255, .2); }
+  .recent a:hover { filter: brightness(1.05); }
+  .recent .ic { width: 34px; height: 34px; border-radius: 9px; overflow: hidden; flex: none; }
+  .recent .ic .fav { font-size: 15px; }
+  .recent .tx { min-width: 0; }
+  .recent .tt { font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .recent .hh { font-size: 12px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stat { margin-top: 30px; font-size: 13px; color: var(--text-2); display: flex; align-items: center; gap: 6px; }
+  .stat svg { width: 15px; height: 15px; }
+  .customize-btn { position: fixed; right: 18px; bottom: 18px; z-index: 3; border-radius: 22px; background: var(--glass); border: 1px solid var(--glass-border);
+    -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: var(--shadow); }
+  body.on-image .customize-btn { color: #111; background: rgba(255, 255, 255, .82); }
+  .panel { position: fixed; right: 18px; bottom: 74px; z-index: 4; width: min(360px, calc(100vw - 36px)); padding: 16px; border-radius: 22px; color: var(--text);
+    background: var(--bg-elev); box-shadow: 0 20px 60px rgba(0, 0, 0, .3); transform-origin: bottom right; transform: scale(.9); opacity: 0; pointer-events: none; transition: all .25s cubic-bezier(.2, .8, .2, 1); }
+  body.on-image .panel { --text: #111114; --text-2: rgba(60, 60, 67, .72); }
+  .panel.open { transform: none; opacity: 1; pointer-events: auto; }
+  .panel h3 { font-size: 15px; margin: 4px 4px 10px; }
+  .swatches { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+  .sw { aspect-ratio: 1.4; border-radius: 12px; border: 3px solid transparent; cursor: pointer; padding: 0; overflow: hidden; }
+  .sw.sel { border-color: var(--accent); }
+  .sw > div { width: 100%; height: 100%; position: static; }
+  .sw.custom { display: grid; place-items: center; background: var(--fill); font-size: 22px; }
+  .private-card { max-width: 560px; text-align: center; margin-top: 8px; color: rgba(255, 255, 255, .85); }
+  .private-card h1 { font-size: 30px; color: #fff; margin: 14px 0 8px; }
+  .private-card .pic { width: 74px; height: 74px; margin: 0 auto; border-radius: 22px; display: grid; place-items: center; background: rgba(255, 255, 255, .1); }
+  dialog { border: 0; border-radius: 20px; padding: 20px; width: min(420px, calc(100vw - 32px)); background: var(--bg-elev); color: var(--text); box-shadow: 0 30px 80px rgba(0, 0, 0, .35); }
+  dialog::backdrop { background: rgba(0, 0, 0, .35); }
+  dialog input { width: 100%; border: 0; border-radius: 11px; background: var(--fill); padding: 11px 13px; margin: 6px 0 12px; outline: none; }
+  dialog .row-btn { display: flex; justify-content: flex-end; gap: 8px; }
+  @media (max-width: 520px) { .grid { grid-template-columns: repeat(4, 1fr); } .tile .ic { width: 56px; height: 56px; } }
+</style>
+</head>
+<body>
+<div class="bg aurora" id="bg"></div>
+<div class="wrap" id="wrap">
+  <div class="clock" id="clock" hidden><div class="time" id="time"></div><div class="date" id="date"></div></div>
+  <div class="brand" id="brand"><img src="logo.svg" alt=""><span>NOVA</span></div>
+  <div class="private-card" id="privateCard" hidden>
+    <div class="pic"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5h18M5.5 10.5 7 5h10l1.5 5.5"/><circle cx="7.5" cy="15.5" r="2.8"/><circle cx="16.5" cy="15.5" r="2.8"/><path d="M10.3 15.5h3.4"/></svg></div>
+    <h1 data-i18n="newtab.private.title"></h1>
+    <p data-i18n="newtab.private.desc"></p>
+  </div>
+  <form class="search" id="searchForm" autocomplete="off">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="text" data-i18n-ph="newtab.placeholder" autofocus spellcheck="false" autocapitalize="off" enterkeyhint="go">
+  </form>
+  <div class="section" id="favSection">
+    <h2><span data-i18n="newtab.favorites"></span><button class="btn link" id="editFav" data-i18n="common.edit"></button></h2>
+    <div class="grid" id="favGrid"></div>
+  </div>
+  <div class="section" id="recentSection" hidden>
+    <h2><span data-i18n="newtab.recent"></span></h2>
+    <div class="recent" id="recentList"></div>
+  </div>
+  <div class="stat" id="stat" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.4 7.5 9.5 4.4-1.1 7.5-4.9 7.5-9.5V6L12 3z"/></svg><span id="statTxt"></span></div>
+</div>
+<button class="btn small customize-btn" id="customizeBtn" data-i18n="newtab.customize"></button>
+<div class="panel" id="panel">
+  <h3 data-i18n="newtab.bg"></h3>
+  <div class="swatches" id="swatches"></div>
+  <div class="row" style="padding:6px 4px"><span class="grow" data-i18n="newtab.showClock"></span><label class="switch"><input type="checkbox" id="clockToggle"><span></span></label></div>
+  <input type="file" id="bgFile" accept="image/*" hidden>
+</div>
+<dialog id="addDlg">
+  <form method="dialog" id="addForm">
+    <h3 data-i18n="ui.addBookmark" style="margin-bottom:12px"></h3>
+    <label data-i18n="bookmarks.name"></label><input id="addTitle" required>
+    <label data-i18n="bookmarks.url"></label><input id="addUrl" required placeholder="https://">
+    <div class="row-btn"><button type="button" class="btn small" id="addCancel" data-i18n="common.cancel"></button><button class="btn small primary" data-i18n="common.save"></button></div>
+  </form>
+</dialog>
+<div class="toast" id="toast"></div>
+<script src="bridge.js"></script>
+<script>
+(function () {
+  var route = Nova.route();
+  var isPrivate = route.params.get('private') === '1' || route.name === 'private';
+  var editing = false;
+  var presets = ['aurora', 'ocean', 'sunset', 'meadow', 'graphite', 'none'];
+  function $(id) { return document.getElementById(id); }
+
+  function applyBg() {
+    var s = Nova.state.settings, bg = $('bg');
+    bg.className = 'bg'; bg.style.backgroundImage = '';
+    if (isPrivate) { bg.classList.add('private'); document.body.classList.add('on-image'); return; }
+    var name = s.background || 'aurora';
+    if (name === 'custom' && s.customBackground) { bg.style.backgroundImage = 'url("' + s.customBackground + '")'; }
+    else bg.classList.add(presets.indexOf(name) >= 0 ? name : 'aurora');
+    document.body.classList.toggle('on-image', name !== 'aurora' && name !== 'none');
+  }
+  function tickClock() {
+    var lang = Nova.state.settings.language || 'fr', d = new Date();
+    $('time').textContent = d.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' });
+    $('date').textContent = d.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+  function renderClock() { var on = !isPrivate && Nova.state.settings.showClock !== false; $('clock').hidden = !on; $('brand').hidden = on || isPrivate; if (on) tickClock(); $('clockToggle').checked = on; }
+  function renderFavs() {
+    var favs = Nova.state.favorites || [];
+    var html = favs.slice(0, 24).map(function (f) {
+      return '<a class="tile" href="' + Nova.esc(f.url) + '" data-id="' + f.id + '"><span class="ic">' + Nova.favicon(f.url, f.title) + '</span><span class="nm">' + Nova.esc(f.title || Nova.host(f.url)) + '</span><button class="x" data-del="' + f.id + '">×</button></a>';
+    }).join('');
+    html += '<a class="tile add" href="#" id="addTile"><span class="ic">+</span><span class="nm">' + Nova.esc(Nova.t('newtab.addFavorite')) + '</span></a>';
+    $('favGrid').innerHTML = html;
+    $('favSection').classList.toggle('editing', editing);
+  }
+  function renderRecent() {
+    var rec = (Nova.state.recent || []).slice(0, 8);
+    $('recentSection').hidden = isPrivate || rec.length === 0;
+    $('recentList').innerHTML = rec.map(function (h) {
+      return '<a href="' + Nova.esc(h.url) + '"><span class="ic">' + Nova.favicon(h.url, h.title) + '</span><span class="tx"><div class="tt">' + Nova.esc(h.title || Nova.host(h.url)) + '</div><div class="hh">' + Nova.esc(Nova.host(h.url)) + '</div></span></a>';
+    }).join('');
+  }
+  function renderStats() {
+    var st = Nova.state.stats || {}; var n = (st.ads || 0) + (st.trackers || 0) + (st.youtube || 0) + (st.popups || 0);
+    $('stat').hidden = isPrivate || n === 0;
+    $('statTxt').textContent = Nova.t('newtab.blockedToday', { n: n.toLocaleString(Nova.state.settings.language) });
+  }
+  function renderSwatches() {
+    var s = Nova.state.settings;
+    $('swatches').innerHTML = presets.map(function (p) {
+      return '<button class="sw' + (s.background === p ? ' sel' : '') + '" data-bg="' + p + '"><div class="bg ' + p + '"></div></button>';
+    }).join('') + '<button class="sw custom' + (s.background === 'custom' ? ' sel' : '') + '" data-bg="custom" title="' + Nova.esc(Nova.t('newtab.bg.custom')) + '">🖼</button>';
+  }
+  function renderAll() {
+    document.title = Nova.t(isPrivate ? 'newtab.private.title' : 'ui.newTab');
+    applyBg(); renderClock(); renderFavs(); renderRecent(); renderStats(); renderSwatches();
+    $('privateCard').hidden = !isPrivate; $('favSection').hidden = isPrivate; $('customizeBtn').hidden = isPrivate;
+  }
+  function toast(msg) { var t = $('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(function () { t.classList.remove('show'); }, 1800); }
+
+  $('searchForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var url = Nova.toUrl($('q').value, Nova.state.settings.searchEngine);
+    if (url) location.href = url;
+  });
+  $('editFav').addEventListener('click', function () { editing = !editing; $('editFav').textContent = Nova.t(editing ? 'common.save' : 'common.edit'); renderFavs(); });
+  $('favGrid').addEventListener('click', function (e) {
+    var del = e.target.closest('[data-del]');
+    if (del) { e.preventDefault(); e.stopPropagation(); Nova.call('removeBookmark', { id: Number(del.getAttribute('data-del')) }).then(function (list) { Nova.state.favorites = list; renderFavs(); }); return; }
+    if (e.target.closest('#addTile')) { e.preventDefault(); $('addTitle').value = ''; $('addUrl').value = ''; $('addDlg').showModal(); return; }
+    if (editing) e.preventDefault();
+  });
+  $('addCancel').addEventListener('click', function () { $('addDlg').close(); });
+  $('addForm').addEventListener('submit', function () {
+    var url = Nova.toUrl($('addUrl').value, Nova.state.settings.searchEngine);
+    if (!url) return;
+    Nova.call('addBookmark', { title: $('addTitle').value.trim() || Nova.host(url), url: url }).then(function (list) { Nova.state.favorites = list; renderFavs(); });
+  });
+  $('customizeBtn').addEventListener('click', function (e) { e.stopPropagation(); $('panel').classList.toggle('open'); });
+  document.addEventListener('click', function (e) { if (!e.target.closest('#panel') && !e.target.closest('#customizeBtn')) $('panel').classList.remove('open'); });
+  $('swatches').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-bg]'); if (!b) return;
+    var v = b.getAttribute('data-bg');
+    if (v === 'custom') { $('bgFile').click(); return; }
+    Nova.state.settings.background = v; renderAll();
+    Nova.call('setSettings', { background: v });
+  });
+  $('bgFile').addEventListener('change', function () {
+    var f = $('bgFile').files[0]; if (!f) return;
+    var img = new Image(); var url = URL.createObjectURL(f);
+    img.onload = function () {
+      var scale = Math.min(1, 1920 / Math.max(img.width, img.height));
+      var c = document.createElement('canvas'); c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      var data = c.toDataURL('image/jpeg', 0.82); URL.revokeObjectURL(url);
+      Nova.call('setBackground', { data: data }).then(function (s) { if (s) { Nova.state.settings.customBackground = data; Nova.state.settings.background = 'custom'; renderAll(); } });
+    };
+    img.src = url;
+  });
+  $('clockToggle').addEventListener('change', function () { Nova.state.settings.showClock = $('clockToggle').checked; renderClock(); Nova.call('setSettings', { showClock: $('clockToggle').checked }); });
+
+  Nova.on('i18n', renderAll);
+  Nova.on('settings', function () { renderAll(); });
+  Nova.on('stats', function (s) { Nova.state.stats = s; renderStats(); });
+  Nova.ready().then(function () { renderAll(); setInterval(function () { if (!$('clock').hidden) tickClock(); }, 1000); });
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) Nova.call('getState').then(function (st) { Nova.state = st; renderAll(); });
+  });
+})();
+</script>
+</body>
+</html>

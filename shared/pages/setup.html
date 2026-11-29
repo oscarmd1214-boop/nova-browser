@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NOVA Setup</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  html, body { height: 100%; overflow: hidden; }
+  body { background: var(--bg); user-select: none; -webkit-user-select: none; }
+  .aurora { position: fixed; inset: -20%; z-index: 0; filter: blur(70px); opacity: .55; pointer-events: none; }
+  .aurora i { position: absolute; width: 46vmax; height: 46vmax; border-radius: 50%; animation: drift 18s ease-in-out infinite alternate; }
+  .aurora i:nth-child(1) { background: #6C7BFF; top: 0; left: 5%; }
+  .aurora i:nth-child(2) { background: #B455F0; bottom: 0; right: 0; animation-delay: -6s; }
+  .aurora i:nth-child(3) { background: #4FD8F0; top: 30%; left: 45%; width: 30vmax; height: 30vmax; animation-delay: -12s; opacity: .7; }
+  @keyframes drift { 0% { transform: translate(0, 0) scale(1); } 50% { transform: translate(6vmax, -4vmax) scale(1.12); } 100% { transform: translate(-5vmax, 5vmax) scale(.95); } }
+  :root[data-theme="dark"] .aurora { opacity: .35; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .aurora { opacity: .35; } }
+
+  .stage { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; }
+  .topbar { height: 56px; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; }
+  .topbar .back { visibility: hidden; }
+  .topbar.has-back .back { visibility: visible; }
+  .dots { display: flex; gap: 7px; }
+  .dots i { width: 7px; height: 7px; border-radius: 4px; background: var(--fill-2); transition: all .4s cubic-bezier(.2, .8, .2, 1); }
+  .dots i.on { width: 22px; background: var(--accent); }
+  .steps { position: relative; flex: 1; }
+  .step { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: 10px 22px 24px;
+    opacity: 0; pointer-events: none; transform: translateX(60px); transition: opacity .5s ease, transform .6s cubic-bezier(.2, .8, .2, 1); overflow-y: auto; }
+  .step.active { opacity: 1; transform: none; pointer-events: auto; }
+  .step.left { transform: translateX(-60px); }
+  .card { width: 100%; max-width: 560px; margin: auto; display: flex; flex-direction: column; align-items: center; text-align: center; }
+  .card h1 { font-size: clamp(28px, 4.4vw, 40px); margin: 18px 0 10px; line-height: 1.12; }
+  .card p.sub { color: var(--text-2); font-size: 17px; max-width: 460px; margin: 0 auto 26px; }
+  .icon-hero { width: 84px; height: 84px; border-radius: 22px; display: grid; place-items: center; background: var(--accent-grad); color: #fff;
+    box-shadow: 0 14px 40px rgba(110, 80, 240, .35); }
+  .icon-hero svg { width: 46px; height: 46px; }
+  .actions { width: 100%; max-width: 420px; margin: 26px auto 0; display: flex; flex-direction: column; gap: 10px; }
+  .actions .btn { width: 100%; padding: 16px; font-size: 17px; border-radius: 16px; }
+  .list { width: 100%; text-align: left; }
+
+  /* Bienvenue */
+  .logo-wrap { position: relative; width: 168px; height: 168px; margin-top: 4vh; }
+  .logo-wrap img { width: 100%; height: 100%; animation: logoIn 1.4s cubic-bezier(.2, .8, .2, 1) both; filter: drop-shadow(0 20px 40px rgba(90, 60, 230, .45)); }
+  .logo-wrap::after { content: ""; position: absolute; inset: -30px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(140, 120, 255, .45), transparent 65%); animation: pulse 3.2s ease-in-out infinite; z-index: -1; }
+  @keyframes logoIn { 0% { opacity: 0; transform: scale(.4) rotate(-25deg); filter: blur(12px); } 60% { opacity: 1; filter: blur(0); } 100% { transform: none; } }
+  @keyframes pulse { 0%, 100% { transform: scale(.9); opacity: .6; } 50% { transform: scale(1.1); opacity: 1; } }
+  .fade-up { animation: fadeUp .9s cubic-bezier(.2, .8, .2, 1) both; }
+  .d1 { animation-delay: .5s; } .d2 { animation-delay: .7s; } .d3 { animation-delay: .9s; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+  .wordmark { font-family: var(--font-display); font-weight: 800; letter-spacing: .32em; font-size: 15px; color: var(--text-2); margin-top: 18px; }
+
+  /* Apparence */
+  .themes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; width: 100%; }
+  .theme-opt { cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 10px; background: none; border: 0; padding: 0; }
+  .mock { width: 100%; aspect-ratio: 3 / 4; border-radius: 16px; overflow: hidden; border: 3px solid transparent; position: relative;
+    box-shadow: var(--shadow); transition: border-color .25s, transform .25s; }
+  .theme-opt.selected .mock { border-color: var(--accent); transform: translateY(-3px); }
+  .mock .bar { position: absolute; left: 8%; right: 8%; bottom: 7%; height: 11%; border-radius: 10px; }
+  .mock .tile { position: absolute; width: 20%; aspect-ratio: 1; border-radius: 22%; top: 34%; }
+  .mock .t1 { left: 10%; background: #FF7A59; } .mock .t2 { left: 40%; background: #4FB4FF; } .mock .t3 { left: 70%; background: #7D70FF; }
+  .mock .head { position: absolute; left: 18%; right: 18%; top: 14%; height: 8%; border-radius: 8px; }
+  .mock.light { background: #F2F2F7; } .mock.light .bar, .mock.light .head { background: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+  .mock.dark { background: #000; } .mock.dark .bar, .mock.dark .head { background: #2C2C2E; }
+  .mock.auto { background: linear-gradient(90deg, #F2F2F7 50%, #000 50%); }
+  .mock.auto .bar, .mock.auto .head { background: linear-gradient(90deg, #fff 50%, #2C2C2E 50%); }
+  .theme-opt .lbl { font-weight: 600; }
+  .theme-opt .hint { font-size: 12px; color: var(--text-2); margin-top: -8px; min-height: 16px; }
+
+  .engine-logo { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; font-weight: 800; color: #fff; font-size: 17px; flex: none; }
+  .toggle-icon { width: 34px; height: 34px; border-radius: 9px; display: grid; place-items: center; color: #fff; flex: none; }
+  .toggle-icon svg { width: 20px; height: 20px; }
+  .row .ttl { font-weight: 600; }
+  .radio-row { cursor: pointer; }
+
+  /* Terminé */
+  .burst { position: relative; width: 150px; height: 150px; margin-top: 3vh; }
+  .burst img { width: 100%; height: 100%; }
+  .step.active .burst img { animation: pop 1s cubic-bezier(.2, 1.4, .4, 1) both; }
+  @keyframes pop { 0% { transform: scale(.2); opacity: 0; } 100% { transform: none; opacity: 1; } }
+  .spark { position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; border-radius: 50%; opacity: 0; }
+  .step.active .spark { animation: spark 1.4s cubic-bezier(.1, .8, .3, 1) forwards; }
+  @keyframes spark { 0% { opacity: 1; transform: translate(-50%, -50%) rotate(var(--a)) translateY(0) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -50%) rotate(var(--a)) translateY(-170px) scale(.3); } }
+  @media (max-height: 640px) { .logo-wrap { width: 120px; height: 120px; } .card h1 { font-size: 26px; } }
+</style>
+</head>
+<body>
+<div class="aurora"><i></i><i></i><i></i></div>
+<div class="stage">
+  <div class="topbar" id="topbar">
+    <button class="btn link back" id="backBtn" data-i18n="common.back">Retour</button>
+    <div class="dots" id="dots"></div>
+    <span style="width:64px"></span>
+  </div>
+  <div class="steps">
+    <!-- 1. Bienvenue -->
+    <section class="step" data-step="welcome">
+      <div class="card">
+        <div class="logo-wrap"><img src="logo.svg" alt="NOVA"></div>
+        <div class="wordmark fade-up d1">NOVA BROWSER</div>
+        <h1 class="fade-up d1" data-i18n="setup.welcome.title">Bienvenue dans votre nouvel espace Internet.</h1>
+        <p class="sub fade-up d2" data-i18n="setup.welcome.subtitle"></p>
+        <div class="actions fade-up d3"><button class="btn primary next" data-i18n="setup.welcome.start">Commencer</button></div>
+      </div>
+    </section>
+    <!-- 2. Langue -->
+    <section class="step" data-step="language">
+      <div class="card">
+        <div class="icon-hero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.8 3.8 5.8 3.8 9s-1.2 6.2-3.8 9c-2.6-2.8-3.8-5.8-3.8-9S9.4 5.8 12 3z"/></svg></div>
+        <h1 data-i18n="setup.lang.title">Langue</h1>
+        <p class="sub" data-i18n="setup.lang.subtitle"></p>
+        <div class="group list" id="langList"></div>
+        <div class="actions"><button class="btn primary next" data-i18n="common.continue">Continuer</button></div>
+      </div>
+    </section>
+    <!-- 3. Apparence -->
+    <section class="step" data-step="theme">
+      <div class="card">
+        <h1 data-i18n="setup.theme.title">Apparence</h1>
+        <p class="sub" data-i18n="setup.theme.subtitle"></p>
+        <div class="themes" id="themes">
+          <button class="theme-opt" data-theme-opt="light"><div class="mock light"><div class="head"></div><div class="tile t1"></div><div class="tile t2"></div><div class="tile t3"></div><div class="bar"></div></div><span class="lbl" data-i18n="setup.theme.light"></span><span class="hint"></span></button>
+          <button class="theme-opt" data-theme-opt="dark"><div class="mock dark"><div class="head"></div><div class="tile t1"></div><div class="tile t2"></div><div class="tile t3"></div><div class="bar"></div></div><span class="lbl" data-i18n="setup.theme.dark"></span><span class="hint"></span></button>
+          <button class="theme-opt" data-theme-opt="auto"><div class="mock auto"><div class="head"></div><div class="tile t1"></div><div class="tile t2"></div><div class="tile t3"></div><div class="bar"></div></div><span class="lbl" data-i18n="setup.theme.auto"></span><span class="hint" data-i18n="setup.theme.autoHint"></span></button>
+        </div>
+        <div class="actions"><button class="btn primary next" data-i18n="common.continue">Continuer</button></div>
+      </div>
+    </section>
+    <!-- 4. Moteur de recherche -->
+    <section class="step" data-step="search">
+      <div class="card">
+        <div class="icon-hero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div>
+        <h1 data-i18n="setup.search.title">Moteur de recherche</h1>
+        <p class="sub" data-i18n="setup.search.subtitle"></p>
+        <div class="group list" id="engineList"></div>
+        <div class="actions"><button class="btn primary next" data-i18n="common.continue">Continuer</button></div>
+      </div>
+    </section>
+    <!-- 5. Protection -->
+    <section class="step" data-step="protection">
+      <div class="card">
+        <div class="icon-hero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.4 7.5 9.5 4.4-1.1 7.5-4.9 7.5-9.5V6L12 3z"/><path d="m8.8 12.2 2.2 2.2 4.4-4.6" stroke-linecap="round"/></svg></div>
+        <h1 data-i18n="setup.protect.title">Protection</h1>
+        <p class="sub" data-i18n="setup.protect.subtitle"></p>
+        <div class="group list" id="protectList"></div>
+        <div class="actions"><button class="btn primary next" data-i18n="common.continue">Continuer</button></div>
+      </div>
+    </section>
+    <!-- 6. Confidentialité -->
+    <section class="step" data-step="privacy">
+      <div class="card">
+        <div class="icon-hero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg></div>
+        <h1 data-i18n="setup.priv.title">Confidentialité</h1>
+        <p class="sub" data-i18n="setup.priv.subtitle"></p>
+        <div class="group-title" style="align-self:flex-start" data-i18n="opt.cookies"></div>
+        <div class="group list" id="cookieList"></div>
+        <div class="group list" id="privList"></div>
+        <div class="actions"><button class="btn primary next" data-i18n="common.continue">Continuer</button></div>
+      </div>
+    </section>
+    <!-- 7. Terminé -->
+    <section class="step" data-step="done">
+      <div class="card">
+        <div class="burst" id="burst"><img src="logo.svg" alt=""></div>
+        <h1 data-i18n="setup.done.title">NOVA Browser est prêt !</h1>
+        <p class="sub" data-i18n="setup.done.subtitle"></p>
+        <div class="actions"><button class="btn primary" id="finishBtn" data-i18n="setup.done.go">Explorer Internet</button></div>
+      </div>
+    </section>
+  </div>
+</div>
+<script src="bridge.js"></script>
+<script>
+(function () {
+  var steps = Array.prototype.slice.call(document.querySelectorAll('.step'));
+  var idx = 0;
+  var draft = {};
+  var engines = [
+    { id: 'google', name: 'Google', color: '#4285F4', l: 'G' },
+    { id: 'bing', name: 'Bing', color: '#0C8484', l: 'b' },
+    { id: 'duckduckgo', name: 'DuckDuckGo', color: '#DE5833', l: 'D' },
+    { id: 'ecosia', name: 'Ecosia', color: '#2E8B57', l: 'e' }
+  ];
+  var icons = {
+    adblock: ['#FF453A', '<path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.4 7.5 9.5 4.4-1.1 7.5-4.9 7.5-9.5V6L12 3z"/><path d="m9 9 6 6M15 9l-6 6"/>'],
+    trackers: ['#5E5CE6', '<circle cx="12" cy="12" r="3"/><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><path d="m4 4 16 16"/>'],
+    popups: ['#FF9F0A', '<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18M9.5 13.5l5 5M14.5 13.5l-5 5"/>'],
+    safeBrowsing: ['#30C15B', '<path d="M12 3 4.5 6v5.5c0 4.6 3.1 8.4 7.5 9.5 4.4-1.1 7.5-4.9 7.5-9.5V6L12 3z"/><path d="m8.8 12.2 2.2 2.2 4.4-4.6"/>'],
+    youtube: ['#FF0033', '<rect x="2.5" y="5.5" width="19" height="13" rx="4"/><path d="m10 9.2 5 2.8-5 2.8z" fill="currentColor"/>'],
+    doNotTrack: ['#0A84FF', '<path d="M4 20V5a1 1 0 0 1 1.4-.9L19 10l-13.6 5.9"/>'],
+    clearOnExit: ['#8E8E93', '<path d="M4 7h16M9 7V4.5h6V7M6 7l1 13h10l1-13"/>']
+  };
+  function svgIcon(k) { var i = icons[k]; return '<span class="toggle-icon" style="background:' + i[0] + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + i[1] + '</svg></span>'; }
+
+  function renderDots() {
+    var d = document.getElementById('dots'); d.innerHTML = '';
+    steps.forEach(function (_, i) { var e = document.createElement('i'); if (i === idx) e.className = 'on'; d.appendChild(e); });
+    document.getElementById('topbar').classList.toggle('has-back', idx > 0 && idx < steps.length - 1);
+  }
+  function go(n) {
+    if (n < 0 || n >= steps.length) return;
+    steps.forEach(function (s, i) { s.classList.toggle('active', i === n); s.classList.toggle('left', i < n); });
+    idx = n; renderDots();
+    var b = steps[n].querySelector('.btn.primary'); if (b) setTimeout(function () { try { b.focus({ preventScroll: true }); } catch (e) {} }, 500);
+  }
+  function S() { return Object.assign({}, Nova.state.settings, draft); }
+  function set(p) { Object.assign(draft, p); }
+
+  function renderLangs() {
+    var el = document.getElementById('langList');
+    el.innerHTML = Nova.state.languages.map(function (l) {
+      return '<div class="row radio-row clickable' + (S().language === l.code ? ' selected' : '') + '" data-lang="' + l.code + '"><span class="grow ttl">' + Nova.esc(l.name) + '</span><span class="check"></span></div>';
+    }).join('');
+  }
+  function renderEngines() {
+    document.getElementById('engineList').innerHTML = engines.map(function (e) {
+      return '<div class="row radio-row clickable' + (S().searchEngine === e.id ? ' selected' : '') + '" data-engine="' + e.id + '"><span class="engine-logo" style="background:' + e.color + '">' + e.l + '</span><span class="grow ttl">' + e.name + '</span><span class="check"></span></div>';
+    }).join('');
+  }
+  function toggleRow(key, label, desc) {
+    return '<div class="row">' + svgIcon(key) + '<div class="grow"><div class="ttl">' + Nova.esc(Nova.t(label)) + '</div><div class="desc">' + Nova.esc(Nova.t(desc)) + '</div></div>' +
+      '<label class="switch"><input type="checkbox" data-key="' + key + '"' + (S()[key] ? ' checked' : '') + '><span></span></label></div>';
+  }
+  function renderProtect() {
+    document.getElementById('protectList').innerHTML =
+      toggleRow('adblock', 'opt.adblock', 'opt.adblock.desc') + toggleRow('trackers', 'opt.trackers', 'opt.trackers.desc') +
+      toggleRow('popups', 'opt.popups', 'opt.popups.desc') + toggleRow('safeBrowsing', 'opt.safe', 'opt.safe.desc') +
+      toggleRow('youtube', 'opt.youtube', 'opt.youtube.desc');
+    document.getElementById('cookieList').innerHTML = ['block-third-party', 'allow-all', 'block-all'].map(function (c) {
+      return '<div class="row radio-row clickable' + (S().cookies === c ? ' selected' : '') + '" data-cookie="' + c + '"><span class="grow">' + Nova.esc(Nova.t('opt.cookies.' + c)) + '</span><span class="check"></span></div>';
+    }).join('');
+    document.getElementById('privList').innerHTML = toggleRow('doNotTrack', 'opt.dnt', 'opt.dnt.desc') + toggleRow('clearOnExit', 'opt.clearOnExit', 'opt.clearOnExit.desc');
+  }
+  function renderTheme() {
+    document.querySelectorAll('[data-theme-opt]').forEach(function (b) { b.classList.toggle('selected', b.getAttribute('data-theme-opt') === S().theme); });
+    Nova.applyTheme(S().theme);
+  }
+  function renderAll() { Nova.applyI18n(); renderLangs(); renderEngines(); renderProtect(); renderTheme(); renderDots(); }
+
+  function sparks() {
+    var b = document.getElementById('burst'); var cols = ['#5EE7FF', '#FF7AD9', '#7D70FF', '#FFD60A', '#30C15B'];
+    for (var i = 0; i < 24; i++) { var s = document.createElement('span'); s.className = 'spark';
+      s.style.setProperty('--a', (i * 15) + 'deg'); s.style.background = cols[i % cols.length]; s.style.animationDelay = (0.25 + (i % 3) * 0.08) + 's'; b.appendChild(s); }
+  }
+
+  document.addEventListener('click', function (ev) {
+    var t = ev.target;
+    if (t.closest('.next')) { go(idx + 1); return; }
+    if (t.closest('#backBtn')) { go(idx - 1); return; }
+    var l = t.closest('[data-lang]');
+    if (l) {
+      var code = l.getAttribute('data-lang'); set({ language: code });
+      Nova.call('setSettings', { language: code }).then(function () { return Nova.call('getState'); })
+        .then(function (st) { Nova.state = st; renderAll(); });
+      renderLangs(); return;
+    }
+    var th = t.closest('[data-theme-opt]');
+    if (th) { set({ theme: th.getAttribute('data-theme-opt') }); renderTheme(); Nova.call('setSettings', { theme: S().theme }); return; }
+    var en = t.closest('[data-engine]');
+    if (en) { set({ searchEngine: en.getAttribute('data-engine') }); renderEngines(); return; }
+    var ck = t.closest('[data-cookie]');
+    if (ck) { set({ cookies: ck.getAttribute('data-cookie') }); renderProtect(); return; }
+    if (t.closest('#finishBtn')) {
+      t.closest('#finishBtn').disabled = true;
+      Nova.call('completeSetup', Object.assign({}, draft));
+    }
+  });
+  document.addEventListener('change', function (ev) {
+    var k = ev.target.getAttribute && ev.target.getAttribute('data-key');
+    if (k) { var p = {}; p[k] = ev.target.checked; set(p); }
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Enter' && document.activeElement === document.body) { var b = steps[idx].querySelector('.btn.primary'); if (b) b.click(); }
+  });
+
+  Nova.ready().then(function () {
+    draft = {};
+    renderAll(); sparks(); go(0);
+  });
+})();
+</script>
+</body>
+</html>

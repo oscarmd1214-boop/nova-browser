@@ -1,0 +1,17 @@
+node_modules/
+dist/
+release/
+.DS_Store
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/signing/
+android/app/src/main/assets/shared/
+# Fichiers générés
+windows/shared/
+windows/src/preload/tab.js
+shared/brand/nova.iconset/
+shared/filters/raw/
+ios/check/

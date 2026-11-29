@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NOVA</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  .seg { display: flex; background: var(--fill); border-radius: 10px; padding: 2px; margin: 0 0 18px; }
+  .seg button { flex: 1; border: 0; background: none; padding: 8px; border-radius: 8px; font-weight: 600; font-size: 14px; cursor: pointer; transition: background .2s; }
+  .seg button.on { background: var(--bg-elev); box-shadow: 0 2px 8px rgba(0, 0, 0, .12); }
+  .toolbar { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; }
+  .toolbar .search-input { flex: 1; }
+  .item { display: flex; align-items: center; gap: 12px; }
+  .item .ic { width: 32px; height: 32px; border-radius: 8px; overflow: hidden; flex: none; }
+  .item .ic .fav { font-size: 14px; }
+  .item a.grow { color: inherit; min-width: 0; }
+  .item .tt { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item .uu { font-size: 12.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item .tm { font-size: 12px; color: var(--text-3); flex: none; }
+  .iconbtn { border: 0; background: none; color: var(--text-3); width: 30px; height: 30px; border-radius: 8px; cursor: pointer; flex: none; font-size: 18px; }
+  .iconbtn:hover { background: var(--fill); color: var(--text); }
+  .day { margin-top: 6px; }
+  .bar { height: 4px; border-radius: 2px; background: var(--fill); overflow: hidden; margin-top: 6px; }
+  .bar i { display: block; height: 100%; background: var(--accent); transition: width .3s; }
+  .state { font-size: 12px; color: var(--text-2); }
+  .state.failed { color: var(--danger); }
+  dialog { border: 0; border-radius: 20px; padding: 20px; width: min(420px, calc(100vw - 32px)); background: var(--bg-elev); color: var(--text); box-shadow: 0 30px 80px rgba(0, 0, 0, .35); }
+  dialog::backdrop { background: rgba(0, 0, 0, .35); }
+  dialog input { width: 100%; border: 0; border-radius: 11px; background: var(--fill); padding: 11px 13px; margin: 6px 0 12px; outline: none; }
+  dialog .row-btn { display: flex; justify-content: flex-end; gap: 8px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1 id="title"></h1>
+  <div class="seg" id="seg">
+    <button data-view="bookmarks" data-i18n="bookmarks.title"></button>
+    <button data-view="history" data-i18n="history.title"></button>
+    <button data-view="downloads" data-i18n="downloads.title"></button>
+  </div>
+  <div class="toolbar" id="toolbar"></div>
+  <div id="content"></div>
+</div>
+<dialog id="editDlg">
+  <form method="dialog" id="editForm">
+    <h3 data-i18n="common.edit" style="margin-bottom:12px"></h3>
+    <label data-i18n="bookmarks.name"></label><input id="eTitle" required>
+    <label data-i18n="bookmarks.url"></label><input id="eUrl" required>
+    <div class="row-btn"><button type="button" class="btn small" id="eCancel" data-i18n="common.cancel"></button><button class="btn small primary" data-i18n="common.save"></button></div>
+  </form>
+</dialog>
+<script src="bridge.js"></script>
+<script>
+(function () {
+  function $(id) { return document.getElementById(id); }
+  var view = Nova.route().name;
+  if (['bookmarks', 'history', 'downloads'].indexOf(view) < 0) view = 'bookmarks';
+  var query = '', editId = null, timer = null;
+
+  function fmtTime(t) { return new Date(t).toLocaleTimeString(Nova.state.settings.language, { hour: '2-digit', minute: '2-digit' }); }
+  function dayLabel(t) {
+    var d = new Date(t), today = new Date(); today.setHours(0, 0, 0, 0);
+    var diff = Math.round((today - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
+    if (diff === 0) return Nova.t('common.today'); if (diff === 1) return Nova.t('common.yesterday');
+    return d.toLocaleDateString(Nova.state.settings.language, { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+  function size(n) { if (!n) return ''; var u = ['o', 'Ko', 'Mo', 'Go']; var i = 0; while (n >= 1024 && i < 3) { n /= 1024; i++; } return n.toFixed(i ? 1 : 0) + ' ' + u[i]; }
+  function itemRow(it, extra) {
+    return '<div class="row item"><span class="ic">' + Nova.favicon(it.url, it.title) + '</span><a class="grow" href="' + Nova.esc(it.url) + '"><div class="tt">' + Nova.esc(it.title || it.url) + '</div><div class="uu">' + Nova.esc(it.url) + '</div></a>' + (extra || '') + '</div>';
+  }
+  function setView(v) {
+    view = v; clearInterval(timer);
+    document.querySelectorAll('#seg button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-view') === v); });
+    $('title').textContent = Nova.t(v + '.title'); document.title = $('title').textContent;
+    var tb = '';
+    if (v === 'history') tb = '<input class="search-input" id="q" placeholder="' + Nova.esc(Nova.t('history.search')) + '" value="' + Nova.esc(query) + '"><button class="btn small danger" id="clearHist">' + Nova.esc(Nova.t('history.clear')) + '</button>';
+    if (v === 'bookmarks') tb = '<input class="search-input" id="q" placeholder="' + Nova.esc(Nova.t('common.search')) + '" value="' + Nova.esc(query) + '">';
+    if (v === 'downloads') tb = '<span class="grow"></span><button class="btn small" id="clearDl">' + Nova.esc(Nova.t('common.clearAll')) + '</button>';
+    $('toolbar').innerHTML = tb;
+    render();
+    if (v === 'downloads') timer = setInterval(render, 1000);
+  }
+  function render() {
+    if (view === 'bookmarks') Nova.call('getBookmarks').then(function (list) {
+      var q = query.toLowerCase();
+      list = (list || []).filter(function (b) { return !q || (b.title + ' ' + b.url).toLowerCase().indexOf(q) >= 0; });
+      $('content').innerHTML = list.length ? '<div class="group">' + list.map(function (b) {
+        return itemRow(b, '<button class="iconbtn" data-edit="' + b.id + '" title="' + Nova.esc(Nova.t('common.edit')) + '">✎</button><button class="iconbtn" data-delbm="' + b.id + '" title="' + Nova.esc(Nova.t('common.delete')) + '">✕</button>');
+      }).join('') + '</div>' : '<div class="empty">' + Nova.esc(Nova.t('bookmarks.empty')) + '</div>';
+      window._bm = list;
+    });
+    if (view === 'history') Nova.call('getHistory', { q: query, limit: 500 }).then(function (list) {
+      list = list || [];
+      if (!list.length) { $('content').innerHTML = '<div class="empty">' + Nova.esc(Nova.t('common.empty')) + '</div>'; return; }
+      var html = '', cur = null;
+      list.forEach(function (h) {
+        var d = dayLabel(h.time);
+        if (d !== cur) { if (cur !== null) html += '</div>'; html += '<div class="group-title day">' + Nova.esc(d) + '</div><div class="group">'; cur = d; }
+        html += itemRow(h, '<span class="tm">' + fmtTime(h.time) + '</span><button class="iconbtn" data-delh="' + h.id + '">✕</button>');
+      });
+      $('content').innerHTML = html + '</div>';
+    });
+    if (view === 'downloads') Nova.call('getDownloads').then(function (list) {
+      list = list || [];
+      $('content').innerHTML = list.length ? '<div class="group">' + list.map(function (d) {
+        var pct = d.total ? Math.round(100 * d.received / d.total) : 0;
+        var st = d.state === 'progress' ? Nova.t('downloads.progress') + (d.total ? ' · ' + pct + ' %' : '') + ' · ' + size(d.received)
+          : d.state === 'done' ? Nova.t('downloads.done') + ' · ' + size(d.total || d.received) : Nova.t('downloads.' + d.state);
+        var actions = d.state === 'progress' ? '<button class="btn small" data-dl="cancel" data-id="' + d.id + '">' + Nova.esc(Nova.t('downloads.cancel')) + '</button>'
+          : d.state === 'done' ? '<button class="btn small" data-dl="open" data-id="' + d.id + '">' + Nova.esc(Nova.t('common.open')) + '</button><button class="btn small" data-dl="show" data-id="' + d.id + '">' + Nova.esc(Nova.t('downloads.show')) + '</button>' : '';
+        return '<div class="row item"><span class="ic"><span class="fav" style="--h:250">↓</span></span><div class="grow"><div class="tt">' + Nova.esc(d.name) + '</div><div class="state ' + d.state + '">' + Nova.esc(st) + '</div>' +
+          (d.state === 'progress' ? '<div class="bar"><i style="width:' + (d.total ? pct : 30) + '%"></i></div>' : '') + '</div>' + actions + '<button class="iconbtn" data-dl="remove" data-id="' + d.id + '">✕</button></div>';
+      }).join('') + '</div>' : '<div class="empty">' + Nova.esc(Nova.t('downloads.empty')) + '</div>';
+      if (!list.some(function (d) { return d.state === 'progress'; })) clearInterval(timer), timer = setInterval(render, 3000);
+    });
+  }
+  document.addEventListener('input', function (e) { if (e.target.id === 'q') { query = e.target.value; render(); } });
+  document.addEventListener('click', function (e) {
+    var t = e.target, b;
+    if ((b = t.closest('#seg button'))) { query = ''; setView(b.getAttribute('data-view')); return; }
+    if (t.closest('#clearHist')) { Nova.call('clearHistory').then(render); return; }
+    if (t.closest('#clearDl')) { Nova.call('clearDownloads').then(render); return; }
+    if ((b = t.closest('[data-delh]'))) { Nova.call('deleteHistory', { id: Number(b.getAttribute('data-delh')) }).then(render); return; }
+    if ((b = t.closest('[data-delbm]'))) { Nova.call('removeBookmark', { id: Number(b.getAttribute('data-delbm')) }).then(render); return; }
+    if ((b = t.closest('[data-edit]'))) {
+      editId = Number(b.getAttribute('data-edit'));
+      var bm = (window._bm || []).filter(function (x) { return x.id === editId; })[0]; if (!bm) return;
+      $('eTitle').value = bm.title; $('eUrl').value = bm.url; $('editDlg').showModal(); return;
+    }
+    if ((b = t.closest('[data-dl]'))) { Nova.call('downloadAction', { id: Number(b.getAttribute('data-id')), action: b.getAttribute('data-dl') }).then(render); }
+  });
+  $('eCancel').addEventListener('click', function () { $('editDlg').close(); });
+  $('editForm').addEventListener('submit', function () {
+    Nova.call('updateBookmark', { id: editId, title: $('eTitle').value.trim(), url: Nova.toUrl($('eUrl').value, Nova.state.settings.searchEngine) }).then(render);
+  });
+  Nova.on('downloads', function () { if (view === 'downloads') render(); });
+  Nova.on('i18n', function () { setView(view); });
+  Nova.ready().then(function () { setView(view); });
+})();
+</script>
+</body>
+</html>

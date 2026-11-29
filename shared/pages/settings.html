@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Réglages</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 8px 0 12px; }
+  .stat { background: var(--bg-grouped); border-radius: 14px; padding: 14px 16px; }
+  .stat b { display: block; font-family: var(--font-display); font-size: 28px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--text-2); font-size: 13px; }
+  .stat.yt b { color: #FF2D55; }
+  .ttl { font-weight: 500; }
+  .muted { color: var(--text-2); font-size: 13px; }
+  .chk { display: flex; align-items: center; gap: 10px; }
+  .chk input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .about { color: var(--text-2); font-size: 13px; padding: 4px 16px 10px; line-height: 1.5; word-break: break-word; }
+  .hero { display: flex; align-items: center; gap: 14px; margin: 4px 4px 22px; }
+  .hero img { width: 56px; height: 56px; }
+  .hero h1 { font-size: 34px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="hero"><img src="logo.svg" alt=""><h1 data-i18n="settings.title">Réglages</h1></div>
+
+  <div class="group-title" data-i18n="settings.general"></div>
+  <div class="group">
+    <div class="row"><span class="grow ttl" data-i18n="settings.language"></span><select id="language"></select></div>
+    <div class="row"><span class="grow ttl" data-i18n="settings.theme"></span>
+      <select id="theme"><option value="auto" data-i18n="setup.theme.auto"></option><option value="light" data-i18n="setup.theme.light"></option><option value="dark" data-i18n="setup.theme.dark"></option></select></div>
+    <div class="row"><span class="grow ttl" data-i18n="settings.search"></span>
+      <select id="searchEngine"><option value="google">Google</option><option value="bing">Bing</option><option value="duckduckgo">DuckDuckGo</option><option value="ecosia">Ecosia</option></select></div>
+    <div class="row"><span class="grow ttl" data-i18n="settings.restoreTabs"></span><label class="switch"><input type="checkbox" data-key="restoreTabs"><span></span></label></div>
+  </div>
+
+  <div class="group-title" data-i18n="settings.protection"></div>
+  <div class="group" id="protection"></div>
+
+  <div class="group-title" data-i18n="settings.stats"></div>
+  <div class="stats" id="stats"></div>
+  <div style="text-align:right;margin:-4px 4px 18px"><button class="btn small" id="resetStats" data-i18n="settings.stats.reset"></button></div>
+
+  <div class="group-title" data-i18n="settings.filters"></div>
+  <div class="group">
+    <div class="row"><div class="grow"><div class="ttl" id="filtersRules"></div><div class="desc" id="filtersDate"></div><div class="desc">EasyList · EasyPrivacy · Liste FR · Peter Lowe · URLhaus · Phishing Filter</div></div>
+      <button class="btn small" id="updateFilters" data-i18n="settings.filters.update"></button></div>
+  </div>
+
+  <div class="group-title" data-i18n="settings.allowlist"></div>
+  <div class="group" id="allowlist"></div>
+
+  <div class="group-title" data-i18n="settings.privacy"></div>
+  <div class="group">
+    <div class="row"><span class="grow ttl" data-i18n="opt.cookies"></span>
+      <select id="cookies"><option value="block-third-party" data-i18n="opt.cookies.block-third-party"></option><option value="allow-all" data-i18n="opt.cookies.allow-all"></option><option value="block-all" data-i18n="opt.cookies.block-all"></option></select></div>
+    <div class="row"><div class="grow"><div class="ttl" data-i18n="opt.dnt"></div><div class="desc" data-i18n="opt.dnt.desc"></div></div><label class="switch"><input type="checkbox" data-key="doNotTrack"><span></span></label></div>
+    <div class="row"><div class="grow"><div class="ttl" data-i18n="opt.clearOnExit"></div><div class="desc" data-i18n="opt.clearOnExit.desc"></div></div><label class="switch"><input type="checkbox" data-key="clearOnExit"><span></span></label></div>
+  </div>
+
+  <div class="group-title" data-i18n="settings.data"></div>
+  <div class="group">
+    <label class="row chk"><input type="checkbox" id="cHistory" checked><span data-i18n="settings.data.history"></span></label>
+    <label class="row chk"><input type="checkbox" id="cCookies"><span data-i18n="settings.data.cookies"></span></label>
+    <label class="row chk"><input type="checkbox" id="cCache" checked><span data-i18n="settings.data.cache"></span></label>
+    <div class="row"><button class="btn small danger" id="clearData" data-i18n="settings.data.clear"></button></div>
+  </div>
+
+  <div class="group">
+    <div class="row clickable" id="restartSetup"><span class="grow" style="color:var(--accent);font-weight:500" data-i18n="settings.setup.again"></span></div>
+  </div>
+
+  <div class="group-title" data-i18n="settings.about"></div>
+  <div class="group"><div class="about" id="about" style="padding-top:12px"></div></div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="bridge.js"></script>
+<script>
+(function () {
+  function $(id) { return document.getElementById(id); }
+  function toast(msg) { var t = $('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(function () { t.classList.remove('show'); }, 2200); }
+  function fmt(n) { return Number(n || 0).toLocaleString(Nova.state.settings.language); }
+  function save(p) { Object.assign(Nova.state.settings, p); return Nova.call('setSettings', p); }
+  var protKeys = [['adblock', 'opt.adblock', 'opt.adblock.desc'], ['trackers', 'opt.trackers', 'opt.trackers.desc'], ['popups', 'opt.popups', 'opt.popups.desc'],
+    ['safeBrowsing', 'opt.safe', 'opt.safe.desc'], ['youtube', 'opt.youtube', 'opt.youtube.desc']];
+
+  function renderProtection() {
+    $('protection').innerHTML = protKeys.map(function (k) {
+      return '<div class="row"><div class="grow"><div class="ttl">' + Nova.esc(Nova.t(k[1])) + '</div><div class="desc">' + Nova.esc(Nova.t(k[2])) + '</div></div><label class="switch"><input type="checkbox" data-key="' + k[0] + '"><span></span></label></div>';
+    }).join('');
+  }
+  function renderStats() {
+    var s = Nova.state.stats || {};
+    $('stats').innerHTML = [['ads', 'settings.stats.ads', ''], ['trackers', 'settings.stats.trackers', ''], ['youtube', 'settings.stats.youtube', 'yt'], ['popups', 'settings.stats.popups', '']]
+      .map(function (x) { return '<div class="stat ' + x[2] + '"><b>' + fmt(s[x[0]]) + '</b><span>' + Nova.esc(Nova.t(x[1])) + '</span></div>'; }).join('');
+  }
+  function renderFilters() {
+    var f = Nova.state.filters || {};
+    $('filtersRules').textContent = Nova.t('settings.filters.rules', { n: fmt(f.rules) });
+    $('filtersDate').textContent = f.generated ? Nova.t('settings.filters.updated', { date: new Date(f.generated).toLocaleString(Nova.state.settings.language) }) : '';
+  }
+  function renderAllow() {
+    Nova.call('getAllowlist').then(function (list) {
+      $('allowlist').innerHTML = (list && list.length) ? list.map(function (h) {
+        return '<div class="row"><span class="grow">' + Nova.esc(h) + '</span><button class="btn small danger" data-unallow="' + Nova.esc(h) + '" data-i18n="common.delete">' + Nova.esc(Nova.t('common.delete')) + '</button></div>';
+      }).join('') : '<div class="row"><span class="muted" data-i18n="settings.allowlist.empty">' + Nova.esc(Nova.t('settings.allowlist.empty')) + '</span></div>';
+    });
+  }
+  function renderValues() {
+    var s = Nova.state.settings;
+    $('language').innerHTML = Nova.state.languages.map(function (l) { return '<option value="' + l.code + '">' + Nova.esc(l.name) + '</option>'; }).join('');
+    $('language').value = s.language; $('theme').value = s.theme; $('searchEngine').value = s.searchEngine; $('cookies').value = s.cookies;
+    document.querySelectorAll('[data-key]').forEach(function (el) { el.checked = !!s[el.getAttribute('data-key')]; });
+    var st = Nova.state;
+    $('about').textContent = Nova.t('settings.about.text', { version: st.version, platform: st.platformLabel || st.platform, engine: st.engine }) + '\n' + Nova.t('settings.storage', { path: st.dataPath });
+    $('about').style.whiteSpace = 'pre-line';
+  }
+  function renderAll() { Nova.applyI18n(); renderProtection(); renderValues(); renderStats(); renderFilters(); renderAllow(); document.title = Nova.t('settings.title'); }
+
+  document.addEventListener('change', function (e) {
+    var t = e.target, k = t.getAttribute('data-key');
+    if (k) { var p = {}; p[k] = t.checked; save(p); return; }
+    if (['language', 'theme', 'searchEngine', 'cookies'].indexOf(t.id) >= 0) {
+      var q = {}; q[t.id] = t.value;
+      if (t.id === 'theme') Nova.applyTheme(t.value);
+      if (t.id === 'language') { Nova.call('setSettings', q).then(function () { return Nova.call('getState'); }).then(function (st) { Nova.state = st; renderAll(); }); return; }
+      save(q);
+    }
+  });
+  document.addEventListener('click', function (e) {
+    var u = e.target.closest('[data-unallow]');
+    if (u) { Nova.call('setAllowed', { host: u.getAttribute('data-unallow'), allowed: false }).then(renderAllow); }
+  });
+  $('resetStats').addEventListener('click', function () { Nova.call('resetStats').then(function (s) { Nova.state.stats = s; renderStats(); }); });
+  $('updateFilters').addEventListener('click', function () {
+    var b = $('updateFilters'); b.disabled = true; b.textContent = Nova.t('settings.filters.updating');
+    Nova.call('updateFilters').then(function (r) {
+      b.disabled = false; b.textContent = Nova.t('settings.filters.update');
+      if (r && r.ok) { Nova.state.filters = r.filters; renderFilters(); toast(Nova.t('settings.filters.ok')); }
+      else toast(Nova.t('settings.filters.fail', { err: (r && r.error) || '?' }));
+    }, function (err) { b.disabled = false; b.textContent = Nova.t('settings.filters.update'); toast(Nova.t('settings.filters.fail', { err: String(err && err.message || err) })); });
+  });
+  $('clearData').addEventListener('click', function () {
+    Nova.call('clearData', { history: $('cHistory').checked, cookies: $('cCookies').checked, cache: $('cCache').checked }).then(function () { toast(Nova.t('settings.data.cleared')); });
+  });
+  $('restartSetup').addEventListener('click', function () { Nova.call('restartSetup'); });
+  Nova.on('stats', function (s) { Nova.state.stats = s; renderStats(); });
+  Nova.on('i18n', renderAll);
+  Nova.on('settings', function () { renderValues(); });
+  Nova.ready().then(renderAll);
+})();
+</script>
+</body>
+</html>

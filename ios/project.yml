@@ -1,0 +1,30 @@
+# Projet iOS de NOVA Browser — générer le projet Xcode avec XcodeGen : `xcodegen generate`
+name: NOVABrowser
+options: { bundleIdPrefix: app.nova, deploymentTarget: { iOS: "16.0" } }
+targets:
+  NOVABrowser:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+      - path: ../macos/Sources/Store.swift
+      - path: ../macos/Sources/Strings.swift
+      - path: ../macos/Sources/Blocker.swift
+      - path: ../shared
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_NAME: NOVA Browser
+        PRODUCT_BUNDLE_IDENTIFIER: app.nova.browser
+        MARKETING_VERSION: 1.0.0
+        CURRENT_PROJECT_VERSION: 1
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: NOVA Browser
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortraitUpsideDown"
+        INFOPLIST_KEY_NSCameraUsageDescription: Un site Web demande l'accès à la caméra.
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: Un site Web demande l'accès au micro.
+        SWIFT_VERSION: 5.0
